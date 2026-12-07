@@ -4,10 +4,10 @@
 const STORAGE_KEY = "gymtrack_members";
 
 export function loadMembers() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : [];
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return saved ? JSON.parse(saved) : [];
 }
 
 export function saveMembers(members) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
 }
