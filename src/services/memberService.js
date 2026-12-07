@@ -10,4 +10,4 @@ export function loadMembers() {
 
 export function saveMembers(members) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
-}git add .
+}
