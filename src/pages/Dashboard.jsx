@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useState, useContext } from "react";
 import { Link } from "react-router-dom";
 import MembersContext from "../context/MembersContext";
 import StatCard from "../components/StatCard";
@@ -6,7 +6,12 @@ import StatusBadge from "../components/StatusBadge";
 import { getStatus, daysLeft, today, addMonths } from "../utils/dates";
 
 const Dashboard = () => {
-  const { members, addMember } = useContext(MembersContext);
+  const { members, loading, error, addMember } = useContext(MembersContext);
+  const [actionError, setActionError] = useState("");
+
+  // Conditional rendering: loading and error states
+  if (loading) return <p className="muted">Loading members...</p>;
+  if (error) return <p className="error">{error}</p>;
 
   // Count members by status
   const active = members.filter((m) => getStatus(m.expiryDate) === "Active").length;
@@ -20,14 +25,18 @@ const Dashboard = () => {
     .filter((p) => p.date.startsWith(thisMonth))
     .reduce((sum, p) => sum + p.amount, 0);
 
-  // Demo data for testing and presentation
-  function addSampleMembers() {
-    addMember({ name: "Ali Khan", phone: "0401234567", plan: 3, startDate: today(), amount: 120 });
-    addMember({ name: "Sara Virtanen", phone: "0407654321", plan: 1, startDate: addMonths(today(), -1), amount: 40 });
-    addMember({ name: "John Smith", phone: "0409998887", plan: 1, startDate: addMonths(today(), -2), amount: 40 });
+  // Demo data, saved to MongoDB one by one
+  async function addSampleMembers() {
+    setActionError("");
+    try {
+      await addMember({ name: "Ali Khan", phone: "0401234567", plan: 3, startDate: today(), amount: 120 });
+      await addMember({ name: "Sara Virtanen", phone: "0407654321", plan: 1, startDate: addMonths(today(), -1), amount: 40 });
+      await addMember({ name: "John Smith", phone: "0409998887", plan: 1, startDate: addMonths(today(), -2), amount: 40 });
+    } catch (err) {
+      setActionError(err.message);
+    }
   }
 
-  // Conditional rendering: empty state when there are no members yet
   if (members.length === 0) {
     return (
       <div>
@@ -36,6 +45,7 @@ const Dashboard = () => {
           <p>No members yet.</p>
           <Link className="btn" to="/members/new">Add first member</Link>{" "}
           <button className="btn btn-light" onClick={addSampleMembers}>Add sample members</button>
+          {actionError && <p className="error">{actionError}</p>}
         </div>
       </div>
     );

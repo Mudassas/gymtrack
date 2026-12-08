@@ -8,12 +8,16 @@ const MemberDetails = () => {
   // useParams reads the member id from the URL: /members/:id
   const { id } = useParams();
   const navigate = useNavigate();
-  const { members, renewMember, deleteMember } = useContext(MembersContext);
+  const { members, loading, renewMember, deleteMember } = useContext(MembersContext);
 
   // Renew form fields
   const [plan, setPlan] = useState("1");
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // Wait for the members to arrive from the backend
+  if (loading) return <p className="muted">Loading member...</p>;
 
   const member = members.find((m) => m.id === id);
 
@@ -27,21 +31,30 @@ const MemberDetails = () => {
     );
   }
 
-  function handleRenew(e) {
+  async function handleRenew(e) {
     e.preventDefault();
     if (!amount) {
       setMessage("Please enter the amount paid.");
       return;
     }
-    renewMember(member.id, plan, amount);
-    setAmount("");
-    setMessage("Membership renewed.");
+    setSaving(true);
+    try {
+      await renewMember(member.id, plan, amount); // PUT /api/members/:id/renew
+      setAmount("");
+      setMessage("Membership renewed.");
+    } catch (err) {
+      setMessage(err.message);
+    }
+    setSaving(false);
   }
 
-  function handleDelete() {
-    if (window.confirm(`Delete ${member.name}?`)) {
-      deleteMember(member.id);
+  async function handleDelete() {
+    if (!window.confirm(`Delete ${member.name}?`)) return;
+    try {
+      await deleteMember(member.id); // DELETE /api/members/:id
       navigate("/members");
+    } catch (err) {
+      setMessage(err.message);
     }
   }
 
@@ -82,7 +95,9 @@ const MemberDetails = () => {
 
         {message && <p className="muted">{message}</p>}
 
-        <button type="submit">Renew</button>
+        <button type="submit" disabled={saving}>
+          {saving ? "Saving..." : "Renew"}
+        </button>
       </form>
 
       <h2>Payment history</h2>

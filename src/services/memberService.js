@@ -1,13 +1,48 @@
-// The only file that knows WHERE member data is stored.
-// Later, when we learn backend, only this file will change.
+// Talks to our Express + MongoDB backend instead of localStorage.
+// The backend must be running: cd server, then npm run dev.
 
-const STORAGE_KEY = "gymtrack_members";
+const API_URL = "http://localhost:5000/api/members";
 
-export function loadMembers() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return saved ? JSON.parse(saved) : [];
+// Sends a request and returns the JSON answer, or throws an error with the server's message
+async function request(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data.error) message = data.error;
+    } catch {
+      // the answer had no JSON body
+    }
+    throw new Error(message);
+  }
+
+  return res.status === 204 ? null : res.json(); // 204 = deleted, no body
 }
 
-export function saveMembers(members) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+// GET /api/members
+export function fetchMembers() {
+  return request(API_URL);
+}
+
+// POST /api/members
+export function createMember(form) {
+  return request(API_URL, { method: "POST", body: JSON.stringify(form) });
+}
+
+// PUT /api/members/:id/renew
+export function renewMemberApi(id, plan, amount) {
+  return request(`${API_URL}/${id}/renew`, {
+    method: "PUT",
+    body: JSON.stringify({ plan, amount }),
+  });
+}
+
+// DELETE /api/members/:id
+export function deleteMemberApi(id) {
+  return request(`${API_URL}/${id}`, { method: "DELETE" });
 }

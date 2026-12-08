@@ -16,20 +16,29 @@ const AddMember = () => {
     amount: "",
   });
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false); // true while waiting for the backend
 
   // Updates whichever field was typed in (uses the input's "name")
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault(); // stop the page from reloading
     if (!form.name.trim() || !form.amount) {
       setError("Please fill in name and amount paid.");
       return;
     }
-    addMember(form);
-    navigate("/members"); // go to the members list
+
+    setSaving(true);
+    setError("");
+    try {
+      await addMember(form); // POST /api/members -> saved in MongoDB
+      navigate("/members");
+    } catch (err) {
+      setError(err.message); // e.g. backend not running
+      setSaving(false);
+    }
   }
 
   return (
@@ -56,9 +65,11 @@ const AddMember = () => {
         <input type="number" name="amount" min="0" value={form.amount} onChange={handleChange} />
 
         {/* Conditional rendering: only shown when there is an error */}
-        {error && <p style={{ color: "#991b1b" }}>{error}</p>}
+        {error && <p className="error">{error}</p>}
 
-        <button type="submit">Save member</button>
+        <button type="submit" disabled={saving}>
+          {saving ? "Saving..." : "Save member"}
+        </button>
       </form>
     </div>
   );

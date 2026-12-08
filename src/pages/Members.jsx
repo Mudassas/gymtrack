@@ -5,7 +5,7 @@ import StatusBadge from "../components/StatusBadge";
 import { getStatus } from "../utils/dates";
 
 const Members = () => {
-  const { members } = useContext(MembersContext);
+  const { members, loading, error } = useContext(MembersContext);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
 
@@ -32,7 +32,12 @@ const Members = () => {
         </select>
       </div>
 
-      {shown.length === 0 ? (
+      {/* Conditional rendering: loading, error, empty, or the table */}
+      {loading ? (
+        <p className="muted">Loading members...</p>
+      ) : error ? (
+        <p className="error">{error}</p>
+      ) : shown.length === 0 ? (
         <p className="muted">No members found.</p>
       ) : (
         <table>

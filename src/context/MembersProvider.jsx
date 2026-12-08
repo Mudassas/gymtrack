@@ -1,54 +1,50 @@
 import { useState, useEffect } from "react";
 import MembersContext from "./MembersContext";
-import { loadMembers, saveMembers } from "../services/memberService";
-import { addMonths, today } from "../utils/dates";
+import {
+  fetchMembers,
+  createMember,
+  renewMemberApi,
+  deleteMemberApi,
+} from "../services/memberService";
 
 const MembersProvider = ({ children }) => {
-  // Load saved members once, when the app starts
-  const [members, setMembers] = useState(loadMembers);
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true); // true until the first load finishes
+  const [error, setError] = useState("");
 
-  // Every time members change, save them to localStorage
+  // Load all members from the backend once, when the app starts
   useEffect(() => {
-    saveMembers(members);
-  }, [members]);
+    fetchMembers()
+      .then((data) => setMembers(data))
+      .catch((err) =>
+        setError(`Could not load members. Is the backend running? (${err.message})`)
+      )
+      .finally(() => setLoading(false));
+  }, []);
 
-  // form = { name, phone, plan, startDate, amount }
-  function addMember(form) {
-    const plan = Number(form.plan);
-    const newMember = {
-      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-      name: form.name,
-      phone: form.phone,
-      plan: plan,
-      startDate: form.startDate,
-      expiryDate: addMonths(form.startDate, plan),
-      payments: [{ date: form.startDate, amount: Number(form.amount) }],
-    };
-    setMembers((prev) => [...prev, newMember]);
+  // Each function asks the backend first, then updates the list on screen.
+  // If the backend refuses, the error is thrown so the page can show it.
+
+  async function addMember(form) {
+    const created = await createMember(form);
+    setMembers((prev) => [...prev, created]);
+    return created;
   }
 
-  function renewMember(id, plan, amount) {
-    setMembers((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        // Expired? New period starts today. Still active? Extend from expiry date.
-        const base = m.expiryDate < today() ? today() : m.expiryDate;
-        return {
-          ...m,
-          plan: Number(plan),
-          expiryDate: addMonths(base, Number(plan)),
-          payments: [...m.payments, { date: today(), amount: Number(amount) }],
-        };
-      })
-    );
+  async function renewMember(id, plan, amount) {
+    const updated = await renewMemberApi(id, plan, amount);
+    setMembers((prev) => prev.map((m) => (m.id === id ? updated : m)));
   }
 
-  function deleteMember(id) {
+  async function deleteMember(id) {
+    await deleteMemberApi(id);
     setMembers((prev) => prev.filter((m) => m.id !== id));
   }
 
   return (
-    <MembersContext.Provider value={{ members, addMember, renewMember, deleteMember }}>
+    <MembersContext.Provider
+      value={{ members, loading, error, addMember, renewMember, deleteMember }}
+    >
       {children}
     </MembersContext.Provider>
   );
