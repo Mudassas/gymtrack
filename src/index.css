@@ -230,3 +230,23 @@ input:focus, select:focus {
   .sidebar-footer, .topbar { display: none; }
   .content { padding: 20px 16px; }
 }
+
+
+/* ---------- Dashboard banner with gym photo ---------- */
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 200px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  border-radius: var(--radius);
+  color: #fff;
+  background:
+          linear-gradient(to right, rgba(20, 22, 27, 0.85), rgba(20, 22, 27, 0.3)),
+          url("/gym-banner.jpg") center / cover no-repeat,
+          var(--sidebar);
+  box-shadow: var(--shadow);
+}
+.banner h1 { margin: 0 0 6px; color: #fff; }
+.banner p { margin: 0; color: #e5e7eb; font-size: 15px; }

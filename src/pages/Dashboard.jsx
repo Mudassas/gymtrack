@@ -53,7 +53,10 @@ const Dashboard = () => {
 
   return (
     <div>
-      <h1>Dashboard</h1>
+      <div className="banner">
+        <h1>Welcome to GymTrack</h1>
+        <p>Track memberships, payments and renewals in one place.</p>
+      </div>
 
       <div className="stats">
         <StatCard label="Total members" value={members.length} />
